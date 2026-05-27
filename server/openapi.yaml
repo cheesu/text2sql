@@ -1,0 +1,784 @@
+openapi: 3.0.3
+info:
+  title: text2sql-server API
+  version: 0.1.0
+  description: |
+    Fastify 기반 Text2SQL 서버 API 명세.
+    현재 구현된 라우트 기준으로 작성됨.
+servers:
+  - url: http://localhost:3001
+    description: Local default
+tags:
+  - name: health
+  - name: schema
+  - name: query
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: 서버 헬스체크
+      responses:
+        "200":
+          description: 정상 응답
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /api/schema/tables:
+    get:
+      tags: [schema]
+      summary: 테이블 목록과 FK 관계 조회
+      responses:
+        "200":
+          description: 정상 응답
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tables:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TableInfo"
+                  relations:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/RelationInfo"
+                required: [tables, relations]
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/schema/tables/{name}:
+    get:
+      tags: [schema]
+      summary: 특정 테이블 컬럼 상세 조회
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 정상 응답
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  table:
+                    type: string
+                  columns:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ColumnInfo"
+                required: [table, columns]
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/schema/enhanced:
+    get:
+      tags: [schema]
+      summary: 설명/예시가 포함된 확장 스키마 조회
+      responses:
+        "200":
+          description: 정상 응답
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tables:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/EnhancedTable"
+                  relations:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/RelationInfo"
+                required: [tables, relations]
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/schema/suggestions:
+    get:
+      tags: [schema]
+      summary: 도메인 사전 기반 자동완성 후보 조회
+      responses:
+        "200":
+          description: 정상 응답
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  suggestions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Suggestion"
+                required: [suggestions]
+
+  /api/query/stats:
+    get:
+      tags: [query]
+      summary: 최근 질의 통계 조회
+      responses:
+        "200":
+          description: 정상 응답
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsResponse"
+
+  /api/query/generate:
+    post:
+      tags: [query]
+      summary: 자연어 질문을 SQL로 생성
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateRequest"
+      responses:
+        "200":
+          description: 정상 응답
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerateResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/query/run:
+    post:
+      tags: [query]
+      summary: 질문을 SQL로 생성하고 옵션에 따라 즉시 실행
+      description: |
+        `autoExecute` 기본값은 true.
+        - true: 생성 + 실행 결과까지 반환
+        - false: 생성 결과만 반환
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunRequest"
+      responses:
+        "200":
+          description: 정상 응답
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunResponse"
+        "400":
+          description: 요청 또는 SQL 검증 실패
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: string
+                  executed:
+                    type: boolean
+                  generatedSql:
+                    type: string
+        "500":
+          description: 서버 내부 오류
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/ErrorResponse"
+                  - $ref: "#/components/schemas/RunExecuteErrorResponse"
+
+  /api/query/execute:
+    post:
+      tags: [query]
+      summary: SQL 검증 후 실행
+      description: |
+        서버에서 SQL 안전 규칙을 적용한다.
+        - SELECT only
+        - 금지 키워드 차단
+        - 멀티 스테이트먼트 금지
+        - LIMIT 없으면 LIMIT 200 자동 추가
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExecuteRequest"
+      responses:
+        "200":
+          description: 정상 응답
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExecuteResponse"
+        "400":
+          description: 검증 실패
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: string
+                required: [error]
+        "500":
+          description: 실행 실패
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  retryAvailable:
+                    type: boolean
+                required: [error]
+
+  /api/query/retry:
+    post:
+      tags: [query]
+      summary: 실패한 SQL 재생성
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RetryRequest"
+      responses:
+        "200":
+          description: 정상 응답
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerateResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+components:
+  responses:
+    BadRequestError:
+      description: 잘못된 요청
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFoundError:
+      description: 리소스를 찾지 못함
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    InternalError:
+      description: 서버 내부 오류
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+        timestamp:
+          type: string
+          format: date-time
+      required: [status, timestamp]
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    TableInfo:
+      type: object
+      properties:
+        table_name:
+          type: string
+        table_type:
+          type: string
+        table_rows:
+          type: integer
+          nullable: true
+        table_comment:
+          type: string
+      required: [table_name, table_type, table_rows, table_comment]
+
+    ColumnInfo:
+      type: object
+      properties:
+        column_name:
+          type: string
+        ordinal_position:
+          type: integer
+        column_default:
+          type: string
+          nullable: true
+        is_nullable:
+          type: string
+        data_type:
+          type: string
+        column_type:
+          type: string
+        column_key:
+          type: string
+        extra:
+          type: string
+        column_comment:
+          type: string
+      required:
+        - column_name
+        - ordinal_position
+        - column_default
+        - is_nullable
+        - data_type
+        - column_type
+        - column_key
+        - extra
+        - column_comment
+
+    RelationInfo:
+      type: object
+      properties:
+        constraint_name:
+          type: string
+        table_name:
+          type: string
+        column_name:
+          type: string
+        referenced_table_name:
+          type: string
+        referenced_column_name:
+          type: string
+      required:
+        - constraint_name
+        - table_name
+        - column_name
+        - referenced_table_name
+        - referenced_column_name
+
+    ExampleQuery:
+      type: object
+      properties:
+        label:
+          type: string
+        question:
+          type: string
+      required: [label, question]
+
+    EnhancedTable:
+      allOf:
+        - $ref: "#/components/schemas/TableInfo"
+        - type: object
+          properties:
+            description:
+              type: string
+            columnDescriptions:
+              type: object
+              additionalProperties:
+                type: string
+            examples:
+              type: array
+              items:
+                $ref: "#/components/schemas/ExampleQuery"
+          required: [description, columnDescriptions, examples]
+
+    Suggestion:
+      type: object
+      properties:
+        text:
+          type: string
+        type:
+          type: string
+          enum: [table, column]
+        target:
+          type: string
+      required: [text, type, target]
+
+    GenerateRequest:
+      type: object
+      properties:
+        question:
+          type: string
+      required: [question]
+
+    RunRequest:
+      type: object
+      properties:
+        question:
+          type: string
+        autoExecute:
+          type: boolean
+          default: true
+      required: [question]
+
+    LlmUsage:
+      type: object
+      properties:
+        inputTokens:
+          type: integer
+        outputTokens:
+          type: integer
+        model:
+          type: string
+
+    QueryTimings:
+      type: object
+      properties:
+        totalMs:
+          type: integer
+        llmMs:
+          type: integer
+        schemaMs:
+          type: integer
+        postProcessMs:
+          type: integer
+
+    GenerateMeta:
+      type: object
+      properties:
+        normalizedQuestion:
+          type: string
+        domainNotes:
+          type: array
+          items:
+            type: string
+        llmUsage:
+          $ref: "#/components/schemas/LlmUsage"
+        timings:
+          $ref: "#/components/schemas/QueryTimings"
+
+    GenerateResponse:
+      type: object
+      properties:
+        sql:
+          type: string
+        explanation:
+          type: string
+        meta:
+          $ref: "#/components/schemas/GenerateMeta"
+      required: [sql, explanation]
+
+    ExecuteRequest:
+      type: object
+      properties:
+        sql:
+          type: string
+      required: [sql]
+
+    AnalysisColumn:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+      required: [name, type]
+
+    ChartConfig:
+      type: object
+      properties:
+        xAxis:
+          type: string
+        yAxis:
+          type: string
+        category:
+          type: string
+        value:
+          type: string
+      additionalProperties: false
+
+    ChartRecommendation:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [line, bar, pie]
+        reason:
+          type: string
+        config:
+          $ref: "#/components/schemas/ChartConfig"
+        disabled:
+          type: boolean
+        disabledReason:
+          type: string
+      required: [type, reason, config]
+
+    Analysis:
+      type: object
+      properties:
+        rowCount:
+          type: integer
+        columns:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalysisColumn"
+        chartType:
+          type: string
+          nullable: true
+          enum: [table, line, bar, pie, null]
+        chartConfig:
+          oneOf:
+            - $ref: "#/components/schemas/ChartConfig"
+            - type: "null"
+        chartRecommendations:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChartRecommendation"
+        chartReason:
+          type: string
+          nullable: true
+        notes:
+          type: array
+          items:
+            type: string
+      required:
+        - rowCount
+        - columns
+        - chartType
+        - chartConfig
+        - chartRecommendations
+        - chartReason
+        - notes
+
+    ExecuteResponse:
+      type: object
+      properties:
+        sql:
+          type: string
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        metadata:
+          type: object
+          properties:
+            rowCount:
+              type: integer
+            columns:
+              type: array
+              items:
+                $ref: "#/components/schemas/AnalysisColumn"
+          required: [rowCount, columns]
+        chartType:
+          type: string
+          nullable: true
+          enum: [table, line, bar, pie, null]
+        chartConfig:
+          oneOf:
+            - $ref: "#/components/schemas/ChartConfig"
+            - type: "null"
+        analysis:
+          $ref: "#/components/schemas/Analysis"
+        timings:
+          type: object
+          properties:
+            totalMs:
+              type: integer
+            safetyMs:
+              type: integer
+            dbMs:
+              type: integer
+            postProcessMs:
+              type: integer
+      required: [sql, rows, metadata, analysis, timings]
+
+    RunExecuteErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        retryAvailable:
+          type: boolean
+        executed:
+          type: boolean
+        generatedSql:
+          type: string
+        sql:
+          type: string
+      required: [error, retryAvailable, executed, generatedSql, sql]
+
+    RunResponse:
+      type: object
+      properties:
+        executed:
+          type: boolean
+        sql:
+          type: string
+        explanation:
+          type: string
+        meta:
+          $ref: "#/components/schemas/GenerateMeta"
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        metadata:
+          type: object
+          properties:
+            rowCount:
+              type: integer
+            columns:
+              type: array
+              items:
+                $ref: "#/components/schemas/AnalysisColumn"
+          required: [rowCount, columns]
+        chartType:
+          type: string
+          nullable: true
+          enum: [table, line, bar, pie, null]
+        chartConfig:
+          oneOf:
+            - $ref: "#/components/schemas/ChartConfig"
+            - type: "null"
+        analysis:
+          $ref: "#/components/schemas/Analysis"
+        timings:
+          type: object
+          properties:
+            totalMs:
+              type: integer
+            generateMs:
+              type: integer
+            safetyMs:
+              type: integer
+            dbMs:
+              type: integer
+            postProcessMs:
+              type: integer
+      required: [executed, sql, explanation, meta, timings]
+
+    TimingAggregate:
+      type: object
+      properties:
+        avg:
+          type: number
+          nullable: true
+        p50:
+          type: number
+          nullable: true
+        p95:
+          type: number
+          nullable: true
+      required: [avg, p50, p95]
+
+    StatsBucket:
+      type: object
+      properties:
+        count:
+          type: integer
+        totalMs:
+          $ref: "#/components/schemas/TimingAggregate"
+        llmMs:
+          $ref: "#/components/schemas/TimingAggregate"
+        safetyMs:
+          $ref: "#/components/schemas/TimingAggregate"
+        dbMs:
+          $ref: "#/components/schemas/TimingAggregate"
+        postProcessMs:
+          $ref: "#/components/schemas/TimingAggregate"
+      required: [count, totalMs, llmMs, safetyMs, dbMs, postProcessMs]
+
+    QueryStatsWindow:
+      type: object
+      properties:
+        maxEvents:
+          type: integer
+        current:
+          type: integer
+      required: [maxEvents, current]
+
+    QueryStatsEvent:
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+        kind:
+          type: string
+          enum: [generate, execute]
+        ok:
+          type: boolean
+        question:
+          type: string
+        sql:
+          type: string
+        timings:
+          type: object
+          properties:
+            totalMs:
+              type: integer
+            llmMs:
+              type: integer
+            safetyMs:
+              type: integer
+            dbMs:
+              type: integer
+            postProcessMs:
+              type: integer
+          required: [totalMs]
+        llmUsage:
+          $ref: "#/components/schemas/LlmUsage"
+        error:
+          type: string
+      required: [at, kind, ok, timings]
+
+    StatsResponse:
+      type: object
+      properties:
+        stats:
+          type: object
+          properties:
+            window:
+              $ref: "#/components/schemas/QueryStatsWindow"
+            generate:
+              $ref: "#/components/schemas/StatsBucket"
+            execute:
+              $ref: "#/components/schemas/StatsBucket"
+          required: [window, generate, execute]
+        recent:
+          type: array
+          items:
+            $ref: "#/components/schemas/QueryStatsEvent"
+      required: [stats, recent]
+
+    RetryRequest:
+      type: object
+      properties:
+        question:
+          type: string
+        originalSql:
+          type: string
+        dbError:
+          type: string
+        suggestions:
+          type: array
+          items:
+            type: string
+      required: [question, originalSql, dbError]

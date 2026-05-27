@@ -1,0 +1,39 @@
+[
+  {
+    "id": "order_customer",
+    "triggers": ["고객", "customer", "고객이름", "고객명", "고객번호"],
+    "tables": ["orders", "customers"],
+    "joins": [
+      "orders.customer_id = customers.id"
+    ],
+    "description": "주문에서 고객 정보 조회 시 orders → customers JOIN 필요"
+  },
+  {
+    "id": "order_product",
+    "triggers": ["상품", "product", "상품명", "가격"],
+    "tables": ["orders", "order_items", "products"],
+    "joins": [
+      "order_items.order_id = orders.id",
+      "order_items.product_id = products.id"
+    ],
+    "description": "주문에서 상품 정보 조회 시 orders → order_items → products 3단계 JOIN 필요"
+  },
+  {
+    "id": "order_user",
+    "triggers": ["사용자", "담당자", "처리자"],
+    "tables": ["orders", "users"],
+    "joins": [
+      "orders.created_by = users.id"
+    ],
+    "description": "주문 생성자(담당자) 정보 조회"
+  },
+  {
+    "id": "order_delivery",
+    "triggers": ["배송", "delivery", "배송상태", "배송지"],
+    "tables": ["orders", "deliveries"],
+    "joins": [
+      "orders.id = deliveries.order_id"
+    ],
+    "description": "주문 배송 정보 조회"
+  }
+]

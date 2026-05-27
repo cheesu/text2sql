@@ -1,0 +1,25 @@
+{
+  "name": "text2sql-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test:smoke": "vitest run"
+  },
+  "dependencies": {
+    "fastify": "^5.2.1",
+    "@fastify/cors": "^11.0.1",
+    "mariadb": "^3.4.0",
+    "dotenv": "^16.4.7",
+    "@anthropic-ai/sdk": "^0.39.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "@types/node": "^22.13.4",
+    "vitest": "^3.0.5",
+    "tsx": "^4.19.2"
+  }
+}

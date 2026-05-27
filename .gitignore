@@ -1,0 +1,36 @@
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Domain-specific data (copy from *.example.json to use)
+server/src/data/domain-dictionary.json
+server/src/data/encrypted-columns.json
+server/src/data/example-queries.json
+server/src/data/join-patterns.json
+server/src/data/metrics-catalog.json
+server/src/data/table-descriptions.json
+
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+.next/
+
+# Logs
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Internal working files
+ai-tooling-talk-outline.md
+claudeinput.txt

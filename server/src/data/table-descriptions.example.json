@@ -1,0 +1,77 @@
+{
+  "customers": {
+    "description": "고객 마스터 테이블. name/phone/email/birth_date는 AES 암호화됨",
+    "columns": {
+      "id": "PK, 내부 고객 ID",
+      "customer_code": "고객 고유 코드 (UUID 기반)",
+      "name": "고객 이름 (AES 암호화, VARBINARY)",
+      "phone": "연락처 (AES 암호화, VARBINARY)",
+      "email": "이메일 (AES 암호화, VARBINARY)",
+      "birth_date": "생년월일 (AES 암호화, VARBINARY)",
+      "gender": "성별 (M=남성, F=여성)",
+      "created_at": "가입일시"
+    }
+  },
+  "users": {
+    "description": "사용자 계정 테이블. 주문 처리 담당자 조회 시 사용",
+    "columns": {
+      "id": "PK, 사용자 내부 ID",
+      "user_id": "로그인 ID",
+      "name": "사용자 이름",
+      "status": "계정 상태 (ACTIVE/INACTIVE/LOCKED)",
+      "department": "부서명"
+    }
+  },
+  "orders": {
+    "description": "주문 테이블. 주문 요청부터 완료까지의 상태 추적",
+    "columns": {
+      "id": "PK, 주문 ID",
+      "customer_id": "FK → customers.id",
+      "status": "주문 상태 (PENDING/IN_PROGRESS/COMPLETED/FAILED/CANCELED)",
+      "created_by": "처리 담당자 ID (FK → users.id)",
+      "ordered_at": "주문 접수일시",
+      "started_at": "처리 시작일시",
+      "completed_at": "완료일시"
+    }
+  },
+  "order_items": {
+    "description": "주문 상품 상세. 주문 1건에 여러 상품 포함 가능",
+    "columns": {
+      "order_id": "FK → orders.id",
+      "product_id": "FK → products.id",
+      "quantity": "주문 수량",
+      "unit_price": "단가"
+    }
+  },
+  "products": {
+    "description": "상품 마스터",
+    "columns": {
+      "id": "PK, 상품 ID",
+      "name": "상품명",
+      "category": "카테고리 (ELECTRONICS/CLOTHING/FOOD 등)",
+      "price": "판매가",
+      "stock": "재고 수량",
+      "status": "상품 상태 (ACTIVE/INACTIVE)"
+    }
+  },
+  "deliveries": {
+    "description": "배송 정보",
+    "columns": {
+      "order_id": "FK → orders.id",
+      "status": "배송 상태 (PREPARING/SHIPPED/DELIVERED/RETURNED)",
+      "tracking_number": "운송장 번호",
+      "shipped_at": "발송일시",
+      "delivered_at": "배송완료일시"
+    }
+  },
+  "payments": {
+    "description": "결제 정보",
+    "columns": {
+      "order_id": "FK → orders.id",
+      "amount": "결제 금액",
+      "method": "결제 수단 (CARD/TRANSFER/POINT)",
+      "status": "결제 상태 (PAID/REFUNDED/FAILED)",
+      "paid_at": "결제일시"
+    }
+  }
+}

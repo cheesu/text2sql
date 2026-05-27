@@ -1,0 +1,44 @@
+[
+  {
+    "id": "order_processing_time_minutes",
+    "label": "주문 처리 소요시간(분)",
+    "description": "주문이 접수된 시점부터 완료된 시점까지 걸린 시간(분)",
+    "table": "orders",
+    "valueExpression": "TIMESTAMPDIFF(MINUTE, o.ordered_at, o.completed_at)",
+    "defaultAggregation": "avg",
+    "baseFilters": [
+      "o.status = 'COMPLETED'",
+      "o.ordered_at IS NOT NULL",
+      "o.completed_at IS NOT NULL"
+    ],
+    "groupByDimensions": {
+      "status": "o.status",
+      "ordered_date": "DATE(o.ordered_at)",
+      "completed_date": "DATE(o.completed_at)"
+    }
+  },
+  {
+    "id": "daily_order_stats",
+    "label": "날짜별 주문 통계",
+    "description": "주문일시(ordered_at) 기준 날짜별 주문 건수/완료 건수",
+    "table": "orders",
+    "valueExpression": "1",
+    "defaultAggregation": "count",
+    "baseFilters": [
+      "o.ordered_at IS NOT NULL"
+    ],
+    "groupByDimensions": {}
+  },
+  {
+    "id": "today_order_stats",
+    "label": "오늘 주문 통계",
+    "description": "오늘 접수된 주문 건수/완료 건수/취소 건수",
+    "table": "orders",
+    "valueExpression": "1",
+    "defaultAggregation": "count",
+    "baseFilters": [
+      "DATE(o.ordered_at) = CURDATE()"
+    ],
+    "groupByDimensions": {}
+  }
+]

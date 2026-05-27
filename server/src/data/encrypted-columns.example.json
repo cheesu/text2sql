@@ -1,0 +1,6 @@
+[
+  { "table": "customers", "column": "name" },
+  { "table": "customers", "column": "phone" },
+  { "table": "customers", "column": "email" },
+  { "table": "customers", "column": "birth_date" }
+]

@@ -1,0 +1,42 @@
+{
+  "valueMapping": {
+    "orders.status": {
+      "완료": "COMPLETED",
+      "진행중": "IN_PROGRESS",
+      "대기": "PENDING",
+      "실패": "FAILED",
+      "취소": "CANCELED"
+    },
+    "customers.gender": {
+      "남성": "M",
+      "남자": "M",
+      "여성": "F",
+      "여자": "F",
+      "남": "M",
+      "여": "F"
+    },
+    "products.category": {
+      "전자": "ELECTRONICS",
+      "의류": "CLOTHING",
+      "식품": "FOOD"
+    }
+  },
+  "columnAlias": {
+    "고객이름": "customers.name",
+    "고객명": "customers.name",
+    "고객번호": "customers.customer_code",
+    "주문일": "orders.ordered_at",
+    "주문일시": "orders.ordered_at",
+    "주문상태": "orders.status",
+    "상품명": "products.name",
+    "가격": "products.price"
+  },
+  "tableAlias": {
+    "주문": "orders",
+    "고객": "customers",
+    "상품": "products",
+    "사용자": "users",
+    "결제": "payments",
+    "배송": "deliveries"
+  }
+}
